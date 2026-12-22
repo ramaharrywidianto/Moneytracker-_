@@ -12,7 +12,7 @@ RAMA_TABUNGAN/
 │   ├── icon-maskable-512.png
 │   └── manifest.webmanifest
 ├── public/ proses
-│   ├── app.js
+│   ├── app.js done
 │   ├── appsscript.json
 │   ├── Code.gs
 │   ├── connect.js
