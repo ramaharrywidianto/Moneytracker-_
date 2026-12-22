@@ -17,7 +17,7 @@ RAMA_TABUNGAN/
 │   ├── Code.gs
 │   ├── connect.js
 │   ├── handle.js
-│   ├── index.html
+│   ├── index.html done
 │   ├── styles.css
 │   └── sw.js
 ├── netlify.toml
