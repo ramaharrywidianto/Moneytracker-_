@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>FinTrack — Keuangan Pribadi</title>
+<meta name="description" content="Aplikasi keuangan pribadi dengan 22 fitur: cloud sync, enkripsi AES-GCM, auto-lock, KIP-K, heatmap, analitik, dan lainnya." />
+<meta name="theme-color" content="#0f1117" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'" />
+
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="FinTrack" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ============ LOCK SCREEN ============ -->
+<div id="lockScreen" class="lock-screen hidden">
+  <div class="lock-card">
+    <div class="lock-icon" aria-hidden="true">🔒</div>
+    <h2>Vault Terkunci</h2>
+    <p class="muted">Masukkan PIN untuk membuka data keuangan Anda.</p>
+    <input id="lockPin" type="password" inputmode="numeric" placeholder="••••" autocomplete="off" aria-label="PIN" />
+    <button id="lockUnlock" type="button" class="btn primary block">Buka Vault</button>
+    <p id="lockError" class="error" role="alert"></p>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" class="app hidden">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◈</span>
+      <div>
+        <strong>FinTrack</strong>
+        <small id="syncStatusText">Siap</small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btnReminders" type="button" class="icon-btn" title="Pengingat" aria-label="Pengingat">🔔<span id="reminderDot" class="dot hidden"></span></button>
+      <button id="btnLock" type="button" class="icon-btn" title="Kunci sekarang" aria-label="Kunci sekarang">🔒</button>
+      <button id="btnInstall" type="button" class="icon-btn hidden" title="Install aplikasi" aria-label="Install aplikasi">⬇</button>
+      <button id="btnTheme" type="button" class="icon-btn" title="Ganti tema" aria-label="Ganti tema">🌙</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs" aria-label="Menu utama">
+    <button type="button" class="tab-btn active" data-tab="dashboard">Dashboard</button>
+    <button type="button" class="tab-btn" data-tab="transaksi">Transaksi</button>
+    <button type="button" class="tab-btn" data-tab="dompet">Dompet</button>
+    <button type="button" class="tab-btn" data-tab="anggaran">Anggaran</button>
+    <button type="button" class="tab-btn" data-tab="target">Target</button>
+    <button type="button" class="tab-btn" data-tab="wishlist">Wishlist</button>
+    <button type="button" class="tab-btn" data-tab="hutang">Hutang</button>
+    <button type="button" class="tab-btn" data-tab="rutin">Rutin</button>
+    <button type="button" class="tab-btn" data-tab="analitik">Analitik</button>
+    <button type="button" class="tab-btn" data-tab="kalender">Kalender</button>
+    <button type="button" class="tab-btn" data-tab="pengaturan">Pengaturan</button>
+  </nav>
+
+  <main class="content">
+
+    <!-- ============ 1. DASHBOARD ============ -->
+    <section class="tab-panel active" id="tab-dashboard">
+      <div class="grid cards-4">
+        <div class="card stat"><span class="stat-label">Total Saldo</span><span class="stat-value" id="statTotal">Rp 0</span></div>
+        <div class="card stat"><span class="stat-label">Pemasukan Bulan Ini</span><span class="stat-value in" id="statIncome">Rp 0</span></div>
+        <div class="card stat"><span class="stat-label">Pengeluaran Bulan Ini</span><span class="stat-value out" id="statExpense">Rp 0</span></div>
+        <div class="card stat"><span class="stat-label">Investasi Bulan Ini</span><span class="stat-value inv" id="statInvest">Rp 0</span></div>
+      </div>
+
+      <div class="card kipk-card">
+        <div class="kipk-head">
+          <h3>🎓 KIP-K Kuliah</h3>
+          <span class="badge" id="kipkStatus">Aktif</span>
+        </div>
+        <div class="kipk-body">
+          <div>
+            <span class="stat-label">Total KIP-K diterima</span>
+            <div class="kipk-balance" id="kipkBalance">Rp 0</div>
+          </div>
+          <div>
+            <span class="stat-label">Pencairan berikutnya</span>
+            <div class="kipk-countdown" id="kipkCountdown">—</div>
+          </div>
+        </div>
+        <div class="kipk-form">
+          <input type="number" id="kipkAmount" placeholder="Nominal pencairan" min="0" aria-label="Nominal pencairan KIP-K" />
+          <input type="date" id="kipkDate" aria-label="Tanggal pencairan berikutnya" />
+          <button type="button" class="btn" id="kipkSave">Simpan</button>
+          <button type="button" class="btn primary" id="kipkDisburse">Cairkan</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Aktivitas 90 Hari <small class="muted">(heatmap transaksi)</small></h3>
+        <div class="heatmap-wrap"><div id="heatmap" class="heatmap"></div></div>
+        <div class="heatmap-legend">
+          <span>Sepi</span><i class="hm l0"></i><i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><i class="hm l4"></i><span>Ramai</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Transaksi Terbaru</h3>
+        <div id="recentTx" class="list"></div>
+      </div>
+    </section>
+
+    <!-- ============ 2. TRANSAKSI ============ -->
+    <section class="tab-panel" id="tab-transaksi">
+      <div class="card">
+        <h3>Tambah Transaksi</h3>
+        <form id="txForm" class="form-grid">
+          <select id="txType" aria-label="Jenis transaksi">
+            <option value="expense">Pengeluaran</option>
+            <option value="income">Pemasukan</option>
+            <option value="investment">Investasi</option>
+            <option value="transfer">Transfer</option>
+          </select>
+          <input type="number" id="txAmount" placeholder="Nominal" required min="1" step="1" aria-label="Nominal" />
+          <select id="txCategory" aria-label="Kategori"></select>
+          <select id="txWallet" aria-label="Dompet"></select>
+          <select id="txToWallet" class="hidden" aria-label="Dompet tujuan"></select>
+          <input type="date" id="txDate" required aria-label="Tanggal" />
+          <input type="text" id="txNote" placeholder="Catatan" maxlength="200" aria-label="Catatan" />
+          <button class="btn primary" type="submit">Simpan</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>🔎 Pencarian &amp; Filter</h3>
+        <div class="form-grid">
+          <input id="fSearch" placeholder="Cari catatan / kategori..." aria-label="Cari" />
+          <select id="fType" aria-label="Filter jenis">
+            <option value="">Semua tipe</option>
+            <option value="income">Pemasukan</option>
+            <option value="expense">Pengeluaran</option>
+            <option value="investment">Investasi</option>
+            <option value="transfer">Transfer</option>
+          </select>
+          <select id="fCategory" aria-label="Filter kategori"><option value="">Semua kategori</option></select>
+          <input type="date" id="fFrom" title="Dari tanggal" aria-label="Dari tanggal" />
+          <input type="date" id="fTo" title="Sampai tanggal" aria-label="Sampai tanggal" />
+          <input type="number" id="fMin" placeholder="Min nominal" aria-label="Nominal minimum" />
+          <input type="number" id="fMax" placeholder="Max nominal" aria-label="Nominal maksimum" />
+          <button class="btn" id="fReset" type="button">Reset</button>
+        </div>
+        <div id="txList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- ============ 3. DOMPET ============ -->
+    <section class="tab-panel" id="tab-dompet">
+      <div class="card">
+        <h3>👛 Dompet &amp; Rekening</h3>
+        <form id="walletForm" class="form-grid">
+          <input id="wName" placeholder="Nama dompet" required maxlength="40" aria-label="Nama dompet" />
+          <input id="wInitial" type="number" placeholder="Saldo awal" value="0" aria-label="Saldo awal" />
+          <input id="wColor" type="color" value="#6366f1" aria-label="Warna dompet" />
+          <button class="btn primary" type="submit">Tambah</button>
+        </form>
+        <div id="walletList" class="list"></div>
+        <p class="muted small">Saldo bisa diedit langsung di kolom angka.</p>
+      </div>
+
+      <div class="card">
+        <h3>⚖️ Auto-bagi Dana</h3>
+        <p class="muted">Bagi sejumlah dana ke dompet berdasarkan persentase.</p>
+        <div class="form-grid">
+          <input id="splitAmount" type="number" placeholder="Total dana" min="0" aria-label="Total dana" />
+        </div>
+        <div id="splitRows" class="list"></div>
+        <div class="split-foot">
+          <span>Total persen: <b id="splitTotal">0%</b></span>
+          <button class="btn primary" id="splitApply" type="button">Distribusikan</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 4. ANGGARAN ============ -->
+    <section class="tab-panel" id="tab-anggaran">
+      <div class="card">
+        <h3>📊 Budget Planner</h3>
+        <form id="budgetForm" class="form-grid">
+          <select id="bCategory" aria-label="Kategori anggaran"></select>
+          <input id="bLimit" type="number" placeholder="Batas pengeluaran" required min="1" aria-label="Batas pengeluaran" />
+          <input id="bMonth" type="month" required aria-label="Bulan" />
+          <button class="btn primary" type="submit">Tambah</button>
+        </form>
+        <div id="budgetList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- ============ 5. TARGET ============ -->
+    <section class="tab-panel" id="tab-target">
+      <div class="card">
+        <h3>🎯 Target Tabungan &amp; Milestone</h3>
+        <form id="goalForm" class="form-grid">
+          <input id="gName" placeholder="Nama target" required maxlength="60" aria-label="Nama target" />
+          <input id="gTarget" type="number" placeholder="Target" required min="1" aria-label="Nominal target" />
+          <input id="gSaved" type="number" placeholder="Terkumpul" value="0" min="0" aria-label="Terkumpul" />
+          <input id="gDeadline" type="date" aria-label="Deadline" />
+          <button class="btn primary" type="submit">Tambah</button>
+        </form>
+        <div id="goalList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- ============ 6. WISHLIST ============ -->
+    <section class="tab-panel" id="tab-wishlist">
+      <div class="card">
+        <h3>🛍️ Wishlist</h3>
+        <form id="wishForm" class="form-grid">
+          <input id="wiName" placeholder="Nama barang" required maxlength="60" aria-label="Nama barang" />
+          <input id="wiTarget" type="number" placeholder="Harga target" required min="1" aria-label="Harga target" />
+          <input id="wiSaved" type="number" placeholder="Terkumpul" value="0" min="0" aria-label="Terkumpul" />
+          <input id="wiDeadline" type="date" aria-label="Tanggal target" />
+          <button class="btn primary" type="submit">Tambah</button>
+        </form>
+        <div id="wishList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- ============ 7. HUTANG ============ -->
+    <section class="tab-panel" id="tab-hutang">
+      <div class="card">
+        <h3>💳 Hutang &amp; Piutang</h3>
+        <form id="debtForm" class="form-grid">
+          <select id="dType" aria-label="Jenis">
+            <option value="debt">Hutang (saya berutang)</option>
+            <option value="receivable">Piutang (orang berutang)</option>
+          </select>
+          <input id="dName" placeholder="Nama / keterangan" required maxlength="60" aria-label="Nama atau keterangan" />
+          <input id="dAmount" type="number" placeholder="Nominal" required min="1" aria-label="Nominal" />
+          <input id="dDue" type="date" aria-label="Jatuh tempo" />
+          <button class="btn primary" type="submit">Tambah</button>
+        </form>
+        <div id="debtList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- ============ 8. RUTIN ============ -->
+    <section class="tab-panel" id="tab-rutin">
+      <div class="card">
+        <h3>🔁 Recurring Transaction</h3>
+        <form id="recForm" class="form-grid">
+          <input id="rName" placeholder="Nama transaksi" required maxlength="60" aria-label="Nama transaksi" />
+          <input id="rAmount" type="number" placeholder="Nominal" required min="1" aria-label="Nominal" />
+          <select id="rType" aria-label="Jenis">
+            <option value="expense">Pengeluaran</option>
+            <option value="income">Pemasukan</option>
+            <option value="investment">Investasi</option>
+          </select>
+          <select id="rCategory" aria-label="Kategori"></select>
+          <select id="rWallet" aria-label="Dompet"></select>
+          <select id="rFreq" aria-label="Frekuensi">
+            <option value="weekly">Mingguan</option>
+            <option value="monthly">Bulanan</option>
+          </select>
+          <input id="rNext" type="date" required aria-label="Tanggal berikutnya" />
+          <button class="btn primary" type="submit">Tambah</button>
+        </form>
+        <div id="recList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- ============ 9. ANALITIK ============ -->
+    <section class="tab-panel" id="tab-analitik">
+      <div class="card">
+        <h3>📈 Pemasukan vs Pengeluaran (6 bulan)</h3>
+        <canvas id="chartBars" height="260" role="img" aria-label="Grafik batang pemasukan dan pengeluaran 6 bulan"></canvas>
+        <div class="legend" id="barsLegend"></div>
+      </div>
+      <div class="card">
+        <h3>🍩 Pengeluaran per Kategori (bulan ini)</h3>
+        <canvas id="chartDonut" height="260" role="img" aria-label="Grafik donat pengeluaran per kategori bulan ini"></canvas>
+        <div class="legend" id="donutLegend"></div>
+      </div>
+      <div class="card">
+        <h3>Ringkasan Analitik</h3>
+        <div id="analyticsSummary" class="list"></div>
+      </div>
+    </section>
+
+    <!-- ============ 10. KALENDER ============ -->
+    <section class="tab-panel" id="tab-kalender">
+      <div class="card">
+        <div class="cal-head">
+          <button type="button" class="icon-btn" id="calPrev" aria-label="Bulan sebelumnya">‹</button>
+          <strong id="calTitle"></strong>
+          <button type="button" class="icon-btn" id="calNext" aria-label="Bulan berikutnya">›</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      <div class="card">
+        <h3 id="calDayTitle">Jadwal</h3>
+        <div id="calDayList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- ============ 11. PENGATURAN ============ -->
+    <section class="tab-panel" id="tab-pengaturan">
+      <div class="card">
+        <h3>🎨 Tema &amp; Warna Aksen</h3>
+        <div class="form-grid">
+          <button class="btn" id="btnTheme2" type="button">Toggle Dark / Light</button>
+          <div class="accent-row" id="accentRow"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🔐 Keamanan &amp; Auto-lock</h3>
+        <div class="form-grid">
+          <input id="pinOld" type="password" inputmode="numeric" placeholder="PIN lama (jika sudah ada)" autocomplete="off" aria-label="PIN lama" />
+          <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN baru (4-8 digit)" autocomplete="off" aria-label="PIN baru" />
+          <button class="btn" id="btnSetPin" type="button">Set PIN</button>
+          <button class="btn danger" id="btnClearPin" type="button">Hapus PIN</button>
+        </div>
+        <div class="form-grid">
+          <label class="field">Auto-lock (menit idle)
+            <input id="idleTimeout" type="number" min="1" max="120" value="5" />
+          </label>
+          <button class="btn" id="btnSaveIdle" type="button">Simpan</button>
+          <button class="btn danger" id="btnLockNow" type="button">Kunci Sekarang</button>
+        </div>
+        <p class="muted small">Data terenkripsi AES-GCM 256-bit di perangkat. Kuncinya diturunkan dari PIN (PBKDF2). PIN yang terlupa tidak bisa dipulihkan, jadi simpan backup secara berkala.</p>
+      </div>
+
+      <div class="card">
+        <h3>☁️ Cloud Sync</h3>
+        <div id="syncInfo" class="list"></div>
+        <div class="form-grid">
+          <button class="btn primary" id="btnPush" type="button">Push ke Cloud</button>
+          <button class="btn" id="btnPull" type="button">Pull dari Cloud</button>
+          <button class="btn" id="btnSyncNow" type="button">Sinkron Sekarang</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>💾 Export / Import</h3>
+        <div class="form-grid">
+          <button class="btn" id="btnExport" type="button">Export JSON</button>
+          <input type="file" id="importFile" accept="application/json" aria-label="File backup" />
+          <button class="btn" id="btnImport" type="button">Import</button>
+        </div>
+        <p class="muted small">File ekspor tidak terenkripsi. Simpan di tempat yang aman.</p>
+        <p id="importMsg" class="muted small" role="status"></p>
+      </div>
+
+      <div class="card">
+        <h3>📱 PWA</h3>
+        <div id="pwaStatus" class="list"></div>
+      </div>
+
+      <div class="card">
+        <h3>📜 Audit Log</h3>
+        <div id="auditList" class="list"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ============ REMINDER PANEL ============ -->
+<div id="reminderPanel" class="panel hidden">
+  <h3>🔔 Pengingat</h3>
+  <div id="reminderList" class="list"></div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
