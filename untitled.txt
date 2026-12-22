@@ -21,4 +21,4 @@ RAMA_TABUNGAN/
 │   ├── styles.css done
 │   └── sw.js
 ├── netlify.toml
-└── P. Text
+
