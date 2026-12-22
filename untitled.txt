@@ -18,7 +18,7 @@ RAMA_TABUNGAN/
 │   ├── connect.js
 │   ├── handle.js
 │   ├── index.html done
-│   ├── styles.css
+│   ├── styles.css done
 │   └── sw.js
 ├── netlify.toml
 └── P. Text
