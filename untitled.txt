@@ -1,0 +1,24 @@
+RAMA_TABUNGAN/
+├── files/
+│   └── files.zip
+├── GAS/
+│   ├── appsscript.json
+│   ├── Code.gs
+│   └── index.html
+├── image/
+│   ├── apple-touch-icon.png
+│   ├── icon-192.png
+│   ├── icon-512.png
+│   ├── icon-maskable-512.png
+│   └── manifest.webmanifest
+├── public/
+│   ├── app.js
+│   ├── appsscript.json
+│   ├── Code.gs
+│   ├── connect.js
+│   ├── handle.js
+│   ├── index.html
+│   ├── styles.css
+│   └── sw.js
+├── netlify.toml
+└── P. Text
